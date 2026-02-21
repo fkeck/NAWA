@@ -1,4 +1,4 @@
-
+#Updated to handle Null model exception
 
 #### ML SETUP ####
 
@@ -125,13 +125,25 @@ KN_IBCH_LU <-
   mutate(rf_fit = map(folds, fit_resamples,
                       object = rf_wf_status,
                       metrics = metric_set(accuracy),
-                      control = control_resamples(save_pred = TRUE,
-                                                  extract = function(x) ranger::importance(extract_fit_engine(x)))),
+                      control = control_resamples(
+                        save_pred = TRUE,
+                        extract = function(x) {
+                          fit <- extract_fit_engine(x)
+                          if(inherits(fit, "nullmodel")) return(setNames(0, "dummy"))  # <--- FIXED
+                          ranger::importance(fit)
+                        }
+                      )),
          rf_fit_rand = map(folds, fit_resamples,
                            object = null_wf_status,
                            metrics = metric_set(accuracy),
-                           control = control_resamples(save_pred = TRUE,
-                                                       extract = function(x) ranger::importance(extract_fit_engine(x)))
+                           control = control_resamples(
+                             save_pred = TRUE,
+                             extract = function(x) {
+                               fit <- extract_fit_engine(x)
+                               if(inherits(fit, "nullmodel")) return(setNames(0, "dummy"))  # <--- FIXED
+                               ranger::importance(fit)
+                             }
+                           )
          ))
 
 
@@ -145,7 +157,7 @@ KN_IBCH_LU <- bind_rows(
          metrics = map(rf_fit, collect_metrics, summarize = FALSE),
          predictions = map(rf_fit, collect_predictions),
          var_imp = map2(rf_fit, null_mod, function(x, y) {
-           if(y) return(NA)
+           if(as.logical(y) || is.null(x)) return(NA)  # <--- FIXED
            x$.extracts %>%
              bind_rows() %>%
              .$.extracts %>%
@@ -156,8 +168,6 @@ KN_IBCH_LU <- bind_rows(
          }))
 
 KN_IBCH_LU <- select(KN_IBCH_LU, -rf_fit, -folds)
-
-
 
 
 #### EDNA ####
@@ -188,13 +198,25 @@ edna_LU <-
   mutate(rf_fit = map(folds, fit_resamples,
                       object = rf_wf_status,
                       metrics = metric_set(accuracy),
-                      control = control_resamples(save_pred = TRUE,
-                                                  extract = function(x) ranger::importance(extract_fit_engine(x)))),
+                      control = control_resamples(
+                        save_pred = TRUE,
+                        extract = function(x) {
+                          fit <- extract_fit_engine(x)
+                          if(inherits(fit, "nullmodel")) return(setNames(0, "dummy"))  # <--- FIXED
+                          ranger::importance(fit)
+                        }
+                      )),
          rf_fit_rand = map(folds, fit_resamples,
                            object = null_wf_status,
                            metrics = metric_set(accuracy),
-                           control = control_resamples(save_pred = TRUE,
-                                                       extract = function(x) ranger::importance(extract_fit_engine(x)))
+                           control = control_resamples(
+                             save_pred = TRUE,
+                             extract = function(x) {
+                               fit <- extract_fit_engine(x)
+                               if(inherits(fit, "nullmodel")) return(setNames(0, "dummy"))  # <--- FIXED
+                               ranger::importance(fit)
+                             }
+                           )
          ))
 
 
@@ -208,7 +230,7 @@ edna_LU <- bind_rows(
          metrics = map(rf_fit, collect_metrics, summarize = FALSE),
          predictions = map(rf_fit, collect_predictions),
          var_imp = map2(rf_fit, null_mod, function(x, y) {
-           if(y) return(NA)
+           if(as.logical(y) || is.null(x)) return(NA)  # <--- FIXED
            x$.extracts %>%
              bind_rows() %>%
              .$.extracts %>%
